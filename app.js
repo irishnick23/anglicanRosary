@@ -54,7 +54,7 @@ function startLoadVisual(canvas) {
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const span = Math.min(canvas.width * 0.84, canvas.height * 0.53);
-    const center = canvas.height * (session.status === "start" ? 0.39 : 0.5);
+    const center = canvas.height * (session.status === "start" ? 0.26 : 0.5);
     const breath = time * Math.PI * 2 / 15;
     cloudPaint.clearRect(0, 0, resolution, resolution);
     layers.forEach((texture, layer) => {
@@ -149,6 +149,7 @@ const officeIcons = {
 };
 
 function home(message = "") {
+  arthur.stop();
   clearTimeout(pauseTimer);
   activeRequest?.abort();
   session.status = "start";
@@ -165,9 +166,11 @@ function home(message = "") {
       </fieldset>
       <button type="submit" class="btn">Begin prayer</button>
     </form>
+    <button class="arthur-link" data-listen>▷  Arthur · Three prayers from Compline</button>
     <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a></small>
     <span role="status"></span>
   </section>`;
+  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; arthur.listen(); };
   const form = APP.querySelector("form");
   form.elements.office.value = office;
   form.elements.date.value = date;
@@ -274,6 +277,7 @@ async function beginOffice() {
 }
 
 function showPrayer() {
+  arthur.stop();
   session.status = "prayer";
   GLOBAL_CANVAS.classList.remove("visible");
   const page = pages[index];
@@ -291,12 +295,14 @@ function showPrayer() {
     p.textContent = line.text;
     stanza.append(p);
   }
+  arthur.inline(page, stanza);
   APP.querySelector("[data-back]").disabled = index === 0;
   APP.querySelector("[data-next]").textContent = index === pages.length - 1 ? "Finish" : "Continue";
   window.scrollTo(0, 0);
 }
 
 function next() {
+  arthur.stop();
   index++;
   if (index >= pages.length) return home("Office complete.");
   if (pages[index].section === pages[index - 1].section) return showPrayer();
