@@ -54,7 +54,7 @@ function startLoadVisual(canvas) {
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const span = Math.min(canvas.width * 0.84, canvas.height * 0.53);
-    const center = canvas.height * (session.status === "start" ? 0.26 : 0.5);
+    const center = canvas.height * (session.status === "start" ? 0.19 : 0.5);
     const breath = time * Math.PI * 2 / 15;
     cloudPaint.clearRect(0, 0, resolution, resolution);
     layers.forEach((texture, layer) => {
@@ -164,14 +164,28 @@ function home(message = "") {
           <span><svg viewBox="0 0 24 24" aria-hidden="true">${officeIcons[key]}</svg>${name.replace(" Prayer", "")}</span>
         </label>`).join("")}
       </fieldset>
+      <fieldset class="office-options reader-options"><legend>How to pray</legend>
+        <label class="office-option"><input type="radio" name="reader" value="silent" checked><span>Silent</span></label>
+        <label class="office-option"><input type="radio" name="reader" value="listen"><span>Listen</span></label>
+        <label class="office-option"><input type="radio" name="reader" value="responsive"><span>Responsive</span></label>
+      </fieldset>
+      <div class="voice-note" aria-live="polite"></div>
       <button type="submit" class="btn">Begin prayer</button>
     </form>
-    <button class="arthur-link" data-listen>▷  Arthur · Three prayers from Compline</button>
-    <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a></small>
+    <button class="arthur-link" data-listen>▷  Three prayers from Compline · Arthur</button>
+    <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a> · <a href="./audio/credits.txt">Audio</a></small>
     <span role="status"></span>
   </section>`;
-  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; arthur.listen(); };
+  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; arthur.shortOffice(); };
   const form = APP.querySelector("form");
+  try { const prev=localStorage.getItem("office-reader"); if(["silent","listen","responsive"].includes(prev))form.elements.reader.value=prev; } catch {}
+  function describe(){
+    const mode=form.elements.reader.value;
+    form.querySelector(".voice-note").textContent=mode==='silent'?'Read at your own pace.':
+      (mode==='listen'?'Arthur reads the whole Office.':'Arthur leads. Respond aloud, then tap Continue.')+' 1.1× · First use downloads about 195 MB. Keep this page open.';
+  }
+  form.onchange=describe;
+  describe();
   form.elements.office.value = office;
   form.elements.date.value = date;
   APP.querySelector("[role=status]").textContent = message;
@@ -179,6 +193,7 @@ function home(message = "") {
     event.preventDefault();
     office = form.elements.office.value;
     date = form.elements.date.value;
+    arthur.pick(form.elements.reader.value);
     beginOffice();
   };
 }
@@ -260,6 +275,7 @@ async function beginOffice() {
       data = JSON.parse(localStorage.getItem(key)) || {};
     }
     if (session.status !== "loading" || controller !== activeRequest) return;
+    if(arthur.begin(data.modules || []))return;
     pages = servicePages(data.modules || []);
     if (!pages.length) throw Error();
     index = 0;
@@ -295,7 +311,7 @@ function showPrayer() {
     p.textContent = line.text;
     stanza.append(p);
   }
-  arthur.inline(page, stanza);
+
   APP.querySelector("[data-back]").disabled = index === 0;
   APP.querySelector("[data-next]").textContent = index === pages.length - 1 ? "Finish" : "Continue";
   window.scrollTo(0, 0);

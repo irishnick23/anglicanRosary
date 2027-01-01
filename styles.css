@@ -338,3 +338,15 @@ html, body { overflow-y: auto; }
 .arthur-link[data-listen] { margin-top:-.65rem; }
 .arthur-link[data-arthur] { margin:.45rem 0; }
 .screen--start:has([data-listen]) { padding-top:max(35dvh, 7rem); }
+.screen--start:has([data-listen]) { padding-top:max(26dvh, 6rem); min-height:96dvh; padding-bottom:max(1.25rem,env(safe-area-inset-bottom)); }
+.reader-options { grid-template-columns:repeat(3,1fr); }
+.reader-options .office-option span { min-height:41px; align-items:center; padding:0; }
+.voice-note { color:#b8b7b2; font-size:.83rem; line-height:1.45; min-height:2.9em; max-width:24rem; text-wrap:balance; }
+.spoken .prayer-text { min-height:0; }
+.spoken [data-info] { line-height:1.6; color:#c0bfb9; text-transform:none; letter-spacing:.03em; }
+.spoken footer { position:sticky; bottom:0; background:#000; padding-bottom:env(safe-area-inset-bottom); }
+.spoken footer button { padding:0 .18rem; font-size:.93rem; }
+.spoken [data-control],.spoken [data-control][hidden]+button { color:#fff; }
+.spoken [hidden]{display:none}
+@media(max-width:380px){.spoken{padding:1.15rem}}
+@media(max-height:720px){.screen--start:has([data-listen]){padding-top:20dvh;gap:.4rem}.office-picker{gap:.55rem}}
