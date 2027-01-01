@@ -54,12 +54,12 @@ summary{cursor:pointer;min-height:44px}
 <div id="track"><div id="bar"></div></div>
 <div role="status" id="current"></div>
 <div id="compare" aria-label="Compare George" role="group">
-<button data-ref="0">Original</button><button data-ref="24">Baritone</button><button data-ref="25">Deep</button>
+<button data-ref="25">Deep</button><button data-ref="26">Low baritone</button><button data-ref="27">Bass</button>
 </div></section>
 <div class="tools"><button id="filter"></button><select aria-label="Playback speed" id="speed"><option value=".8">0.8×</option><option value=".9">0.9×</option><option value=".95">0.95×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></div>
 <div id="list"></div>
 <details><summary>About these recordings</summary>
-<p>The five Quiet takes use gentler phrase endings and more space for breath. The Irish takes also adjust vowel and R sounds. Tap any voice to hear the selected passage. The three buttons compare George at his original pitch, 2.5 semitones lower (Baritone) and 3.75 semitones lower (Deep). All three use the same recording and timing. The arrows play the same words with another voice. Hearts save your shortlist in this browser.</p>
+<p>The five Quiet takes use gentler phrase endings and more space for breath. The Irish takes also adjust vowel and R sounds. Tap any voice to hear the selected passage. The buttons compare George’s previous Deep reading (114 Hz) with Low baritone (98 Hz) and Bass (88 Hz). These are approximate median pitches. The lower versions also soften the high notes and darken the vowels. All three use the same recording and timing. The arrows play the same words with another voice. Hearts save your shortlist in this browser.</p>
 <p>These are synthetic readings. The Ulster variations use <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign">Qwen3-TTS VoiceDesign</a>. Place names on Qwen voices describe requested accents. Piper labels describe training speakers. Listen for how closely each voice matches the region. All samples are pre-recorded at a gentle pace and matched for loudness.</p>
 <p>Text from the 2019 Book of Common Prayer via <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a>. Voices from <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> and <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium">Piper VCTK</a>. Regional voices use a model trained on <a href="https://doi.org/10.7488/ds/2645">CSTR VCTK Corpus 0.92</a> by Yamagishi, Veaux and MacDonald (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Audio synthesized, paced and normalized for this comparison.</p></details>
 <audio id="audio" preload="none"></audio>
@@ -72,8 +72,8 @@ const voices=[
 ['edinburgh','Edinburgh','Scottish · Quiet'],
 ['belfast','Belfast','Northern Irish · Quiet'],
 ['dublin','Dublin','Irish · Quiet'],
-['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"],["baritone","George","British · Baritone"],["deep","George","British · Deep"]];
-const order=[24, 0, 25, 21, 18, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"],["baritone","George","British · Baritone"],["deep","George","British · Deep"],["low","George","British · Low baritone"],["bass","George","British · Bass"]];
+const order=[26, 27, 25, 24, 0, 21, 18, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const models={quiet:'Kokoro',edinburgh:'Piper p252',belfast:'Piper p292',dublin:'Piper p245',tipperary:'Piper p298'};
 const texts=["The Lord Almighty grant us a peaceful night and a perfect end. Amen.","Guide us waking, O Lord, and guard us sleeping; that awake we may watch with Christ, and asleep we may rest in peace.","The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore. Amen."];
 const icon=(d,w=21)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+w+'" height="'+w+'">'+d+'</svg>';
@@ -83,11 +83,11 @@ $('#stars').innerHTML=Array.from({length:110},(_,i)=>'<circle cx="'+(i*173%319)+
 $('#next').innerHTML=icon('<path d="M5 5v14l11-7Z M19 5v14"/>');
 $('#prev').innerHTML=icon('<path d="M19 5v14L8 12Z M5 5v14"/>');
 let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-let selected=saved.round===5&&voices[saved.i]?saved.i:24,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
+let selected=saved.round===6&&voices[saved.i]?saved.i:26,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
 $('#compare').onclick=e=>{const b=e.target.closest('button');if(b)play(Number(b.dataset.ref),true)};
 const speed=$('#speed');
-if(saved.round===5&&saved.rate)speed.value=saved.rate;
-function save(){try{localStorage.setItem(key,JSON.stringify({round:5,i:selected,f:[...favs],rate:speed.value}))}catch{}}
+if(saved.round===6&&saved.rate)speed.value=saved.rate;
+function save(){try{localStorage.setItem(key,JSON.stringify({round:6,i:selected,f:[...favs],rate:speed.value}))}catch{}}
 const visible=()=>order.filter(i=>!only||favs.has(i));
 function render(){
  const active=!audio.paused&&!audio.ended;
