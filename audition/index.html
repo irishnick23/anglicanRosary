@@ -53,27 +53,27 @@ summary{cursor:pointer;min-height:44px}
 <div class="controls"><button id="prev" aria-label="Previous voice"></button><button id="play" aria-label="Play"></button><button id="next" aria-label="Next voice"></button></div>
 <div id="track"><div id="bar"></div></div>
 <div role="status" id="current"></div>
-<div id="compare" aria-label="Quick comparison" role="group">
-<button data-ref="18">Belfast</button><button data-ref="0">George</button><button id="return"></button>
+<div id="compare" aria-label="Compare George" role="group">
+<button data-ref="0">Original</button><button data-ref="24">Baritone</button><button data-ref="25">Deep</button>
 </div></section>
 <div class="tools"><button id="filter"></button><select aria-label="Playback speed" id="speed"><option value=".8">0.8×</option><option value=".9">0.9×</option><option value=".95">0.95×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></div>
 <div id="list"></div>
 <details><summary>About these recordings</summary>
-<p>The five Quiet takes use gentler phrase endings and more space for breath. The Irish takes also adjust vowel and R sounds. Tap any voice to hear the selected passage. The three buttons above the list replay it with the original Qwen Belfast voice, Kokoro George, or the last other voice you chose. The arrows play the same words with another voice. Hearts save your shortlist in this browser.</p>
-<p>These are synthetic readings. The new takes use <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign">Qwen3-TTS VoiceDesign</a>. Place names on Qwen voices describe requested accents. Piper labels describe training speakers. Listen for how closely each voice matches the region. All samples are pre-recorded at a gentle pace and matched for loudness.</p>
+<p>The five Quiet takes use gentler phrase endings and more space for breath. The Irish takes also adjust vowel and R sounds. Tap any voice to hear the selected passage. The three buttons compare George at his original pitch, 2.5 semitones lower (Baritone) and 3.75 semitones lower (Deep). All three use the same recording and timing. The arrows play the same words with another voice. Hearts save your shortlist in this browser.</p>
+<p>These are synthetic readings. The Ulster variations use <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign">Qwen3-TTS VoiceDesign</a>. Place names on Qwen voices describe requested accents. Piper labels describe training speakers. Listen for how closely each voice matches the region. All samples are pre-recorded at a gentle pace and matched for loudness.</p>
 <p>Text from the 2019 Book of Common Prayer via <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a>. Voices from <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> and <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium">Piper VCTK</a>. Regional voices use a model trained on <a href="https://doi.org/10.7488/ds/2645">CSTR VCTK Corpus 0.92</a> by Yamagishi, Veaux and MacDonald (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Audio synthesized, paced and normalized for this comparison.</p></details>
 <audio id="audio" preload="none"></audio>
 </main>
 <script>
 const $=s=>document.querySelector(s),audio=$('#audio'),key='compline-voices-v1';
 const voices=[
-['george','George','British'],['p292','Belfast','Northern Irish · Male'],['p245','Dublin','Irish · Male'],['p252','Edinburgh','Scottish · Male'],['fable','Fable','British'],['emma','Emma','British'],['p238','Belfast','Northern Irish · Female'],['p283','Cork','Irish · Female'],['michael','Michael','American'],['heart','Heart','American'],['daniel','Daniel','British'],['lewis','Lewis','British'],['isabella','Isabella','British'],
+['george','George','British · Original'],['p292','Belfast','Northern Irish · Male'],['p245','Dublin','Irish · Male'],['p252','Edinburgh','Scottish · Male'],['fable','Fable','British'],['emma','Emma','British'],['p238','Belfast','Northern Irish · Female'],['p283','Cork','Irish · Female'],['michael','Michael','American'],['heart','Heart','American'],['daniel','Daniel','British'],['lewis','Lewis','British'],['isabella','Isabella','British'],
 ['quiet','George','British · Quiet'],
 ['edinburgh','Edinburgh','Scottish · Quiet'],
 ['belfast','Belfast','Northern Irish · Quiet'],
 ['dublin','Dublin','Irish · Quiet'],
-['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"]];
-const order=[21, 18, 0, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"],["baritone","George","British · Baritone"],["deep","George","British · Deep"]];
+const order=[24, 0, 25, 21, 18, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const models={quiet:'Kokoro',edinburgh:'Piper p252',belfast:'Piper p292',dublin:'Piper p245',tipperary:'Piper p298'};
 const texts=["The Lord Almighty grant us a peaceful night and a perfect end. Amen.","Guide us waking, O Lord, and guard us sleeping; that awake we may watch with Christ, and asleep we may rest in peace.","The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore. Amen."];
 const icon=(d,w=21)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+w+'" height="'+w+'">'+d+'</svg>';
@@ -83,23 +83,19 @@ $('#stars').innerHTML=Array.from({length:110},(_,i)=>'<circle cx="'+(i*173%319)+
 $('#next').innerHTML=icon('<path d="M5 5v14l11-7Z M19 5v14"/>');
 $('#prev').innerHTML=icon('<path d="M19 5v14L8 12Z M5 5v14"/>');
 let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-let selected=saved.round===4&&voices[saved.i]?saved.i:21,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
-let candidate=selected===0||selected===18?21:selected;
-$('#compare').onclick=e=>{const b=e.target.closest('button');if(b)play(b.id==='return'?candidate:Number(b.dataset.ref),true)};
+let selected=saved.round===5&&voices[saved.i]?saved.i:24,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
+$('#compare').onclick=e=>{const b=e.target.closest('button');if(b)play(Number(b.dataset.ref),true)};
 const speed=$('#speed');
-if(saved.round===4&&saved.rate)speed.value=saved.rate;
-function save(){try{localStorage.setItem(key,JSON.stringify({round:4,i:selected,f:[...favs],rate:speed.value}))}catch{}}
+if(saved.round===5&&saved.rate)speed.value=saved.rate;
+function save(){try{localStorage.setItem(key,JSON.stringify({round:5,i:selected,f:[...favs],rate:speed.value}))}catch{}}
 const visible=()=>order.filter(i=>!only||favs.has(i));
 function render(){
  const active=!audio.paused&&!audio.ended;
  const v=voices[selected];
- if(selected!==0&&selected!==18)candidate=selected;
- const option=voices[candidate];
- $('#return').textContent=option[1]==='Belfast'?'Piper Belfast':option[1]==='George'?'Quiet George':option[1];
- document.querySelectorAll('#compare button').forEach(b=>b.setAttribute('aria-pressed',selected===(b.id==='return'?candidate:Number(b.dataset.ref))));
+ document.querySelectorAll('#compare button').forEach(b=>b.setAttribute('aria-pressed',selected===(Number(b.dataset.ref))));
  $('#play').innerHTML=symbol(active,24);
  $('#play').ariaLabel=active?'Pause':'Play';
- $('#current').textContent=error||v[1]+' · '+v[2]+(selected>=18?' · Qwen3-TTS':'');
+ $('#current').textContent=error||v[1]+' · '+v[2]+(v[0].startsWith('ulster')?' · Qwen3-TTS':'');
  $('#filter').innerHTML=heart+(only?'Show all voices':'Favourites ('+favs.size+')');
  $('#filter').setAttribute('aria-pressed',only);
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',passage===i));
