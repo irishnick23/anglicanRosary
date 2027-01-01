@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070809">
+<title>Compline · Voice audition</title>
+<style>
+@font-face{font-family:Geist;src:url(../assets/fonts/geist-latin-400-normal.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#070809;color:#e1e2e3;font:15px Geist,system-ui,sans-serif;color-scheme:dark}
+main{max-width:480px;margin:auto;padding:env(safe-area-inset-top) 19px calc(30px + env(safe-area-inset-bottom))}
+button,a,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,select{background:none;border:0;padding:0;min-height:44px}
+button:active{opacity:.7}
+header,.row,.controls,nav,.tools{display:flex;align-items:center;justify-content:space-between}
+header{font-size:13px;height:52px;color:#aaafb6}
+header a{text-decoration:none;line-height:44px}
+section{text-align:center;background:radial-gradient(ellipse 56% 36% at 50% 12%,#272e35,transparent)}
+h1{font:normal 34px Georgia,serif;margin:0 0 14px;letter-spacing:-.8px}
+nav{background:#141618;border-radius:13px;padding:3px}
+nav button{flex:1;color:#aeb3ba;font-size:13px;border-radius:10px;min-height:39px}
+nav button[aria-pressed=true]{background:#303338;color:white}
+blockquote{font:19px/1.43 Georgia,serif;text-wrap:balance;min-height:5.72em;display:grid;align-items:center;margin:10px 0;color:#d9d9db}
+.controls{max-width:206px;margin:auto}
+.controls button,.heart{width:46px;display:grid;place-items:center}
+#play{background:#e3e3df;color:#101112;border-radius:50%;width:56px;height:56px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#track{height:2px;background:#26292d;margin:17px 0 8px}
+#bar{height:100%;background:#cdd5db;width:0}
+#current{font-size:13px;color:#b1b6bf;min-height:20px}
+.tools{margin-top:13px;font-size:14px}
+.tools button{display:flex;gap:7px;align-items:center}
+select{font-size:16px}
+.row{border-top:1px solid #25282a;gap:6px}
+.choose{flex:1;display:flex;align-items:center;text-align:left;gap:14px;padding:10px 0;min-height:64px}
+small{display:block;color:#a4aab3;font-size:12px;margin-top:3px}
+.heart{color:#979da5}
+.heart[aria-pressed=true] svg,#filter[aria-pressed=true] svg{fill:#e9d6bc;stroke:#e9d6bc}
+.mark{display:grid;place-items:center;width:36px;height:36px;background:#191b1e;border-radius:50%}
+.choose[aria-pressed=true] .mark{background:#d6dce1;color:#141517}
+details{margin:16px 0;color:#aaafb6;font-size:13px;line-height:1.65}
+summary{cursor:pointer;min-height:44px}
+</style>
+<main>
+<header><a href="../">‹ Daily Office</a><span>Voice audition</span></header>
+<section>
+<svg viewBox="0 0 320 60" width="100%" height="60" aria-hidden="true" style="stroke:none"><defs><radialGradient id="light"><stop stop-color="#e9e6dc"/><stop offset="1" stop-color="#a7afb8"/></radialGradient></defs><g id="stars" fill="#e6ecff"></g><path fill="url(#light)" d="M166 9 A19 19 0 1 0 179 36 A20 20 0 0 1 166 9"/></svg>
+<h1>Compline</h1>
+<nav aria-label="Passage"><button>Opening</button><button>Antiphon</button><button>Blessing</button></nav>
+<blockquote></blockquote>
+<div class="controls"><button id="prev" aria-label="Previous voice"></button><button id="play" aria-label="Play"></button><button id="next" aria-label="Next voice"></button></div>
+<div id="track"><div id="bar"></div></div>
+<div role="status" id="current"></div>
+</section>
+<div class="tools"><button id="filter"></button><select aria-label="Playback speed" id="speed"><option value=".8">0.8×</option><option value=".9">0.9×</option><option value=".95">0.95×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></div>
+<div id="list"></div>
+<details><summary>About these recordings</summary>
+<p>Tap any voice to hear the selected passage. The arrows play the same words with another voice. Hearts save your shortlist in this browser.</p>
+<p>These are synthetic readings. Regional labels describe the training speakers, so the generated accents can vary. All samples are pre-recorded at a gentle pace and matched for loudness.</p>
+<p>Text from the 2019 Book of Common Prayer via <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a>. Voices from <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> and <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium">Piper VCTK</a>. Regional voices use a model trained on <a href="https://doi.org/10.7488/ds/2645">CSTR VCTK Corpus 0.92</a> by Yamagishi, Veaux and MacDonald (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Audio synthesized, paced and normalized for this comparison.</p></details>
+<audio id="audio" preload="none"></audio>
+</main>
+<script>
+const $=s=>document.querySelector(s),audio=$('#audio'),key='compline-voices-v1';
+const voices=[
+['george','George','British'],['p292','Belfast','Northern Irish · Male'],['p245','Dublin','Irish · Male'],['p252','Edinburgh','Scottish · Male'],['fable','Fable','British'],['emma','Emma','British'],['p238','Belfast','Northern Irish · Female'],['p283','Cork','Irish · Female'],['michael','Michael','American'],['heart','Heart','American'],['daniel','Daniel','British'],['lewis','Lewis','British'],['isabella','Isabella','British']];
+const texts=["The Lord Almighty grant us a peaceful night and a perfect end. Amen.","Guide us waking, O Lord, and guard us sleeping; that awake we may watch with Christ, and asleep we may rest in peace.","The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore. Amen."];
+const icon=(d,w=21)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+w+'" height="'+w+'">'+d+'</svg>';
+const heart=icon('<path d="M12 21C9 18 2 14 2 8a5.3 5.3 0 0 1 10-2 5.3 5.3 0 0 1 10 2c0 6-7 10-10 13Z"/>',18);
+const symbol=(active,w)=>icon(active?'<path stroke-width="4" d="M8 5v14M16 5v14"/>':'<path fill="currentColor" d="M6 4v16l13-8Z"/>',w);
+$('#stars').innerHTML=Array.from({length:110},(_,i)=>'<circle cx="'+(i*173%319)+'" cy="'+(i*i*7%59)+'" r="'+(.23+i%6*.08)+'" opacity="'+(.15+i%5*.1)+'"/>').join('');
+$('#next').innerHTML=icon('<path d="M5 5v14l11-7Z M19 5v14"/>');
+$('#prev').innerHTML=icon('<path d="M19 5v14L8 12Z M5 5v14"/>');
+let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let selected=voices[saved.i]?saved.i:0,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
+const speed=$('#speed');
+if(saved.rate)speed.value=saved.rate;
+function save(){try{localStorage.setItem(key,JSON.stringify({i:selected,f:[...favs],rate:speed.value}))}catch{}}
+const visible=()=>voices.map((_,i)=>i).filter(i=>!only||favs.has(i));
+function render(){
+ const active=!audio.paused&&!audio.ended;
+ const v=voices[selected];
+ $('#play').innerHTML=symbol(active,24);
+ $('#play').ariaLabel=active?'Pause':'Play';
+ $('#current').textContent=error||v[1]+' · '+v[2];
+ $('#filter').innerHTML=heart+(only?'Show all voices':'Favourites ('+favs.size+')');
+ $('#filter').setAttribute('aria-pressed',only);
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',passage===i));
+ $('blockquote').textContent=texts[passage];
+ $('#list').innerHTML=visible().map(i=>{
+ const [id,name,accent]=voices[i];
+ return '<div class="row"><button class="choose" data-id="'+i+'" aria-pressed="'+(i===selected)+'"><span class="mark">'+symbol(active&&i===selected,15)+'</span><span>'+name+'<small>'+accent+' · '+(id[0]==='p'?'Piper '+id:'Kokoro')+'</small></span></button><button class="heart" data-fav="'+i+'" aria-label="Favourite '+name+' '+accent+'" aria-pressed="'+favs.has(i)+'">'+heart+'</button></div>'
+ }).join('')||'<p>Tap Show all voices, then use the hearts to save your favourites.</p>';
+}
+function play(i=selected,restart=false){
+ const num=++request;error='';selected=i;save();
+ const file=voices[i][0]+passage+'.mp3';
+ if(audio.getAttribute('src')!==file){audio.src=file;$('#bar').style.width='0'}
+ else if(restart||audio.ended)audio.currentTime=0;
+ audio.defaultPlaybackRate=audio.playbackRate=+speed.value;
+ audio.play().catch(()=>{if(num===request){error='Couldn’t play this clip. Tap play to retry.';audio.removeAttribute('src');render()}});
+ render()
+}
+function toggle(){if(audio.paused||audio.ended)play();else{request++;audio.pause()}}
+$('#play').onclick=toggle;
+audio.onplay=audio.onpause=audio.onended=render;
+audio.ontimeupdate=()=>$('#bar').style.width=(audio.currentTime/audio.duration*100||0)+'%';
+speed.onchange=()=>{audio.playbackRate=+speed.value;save()};
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{passage=i;play(selected,true)});
+function step(d){const a=visible(),p=a.indexOf(selected);if(a.length)play(a[p<0?0:(p+d+a.length)%a.length],true)}
+$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
+$('#filter').onclick=()=>{only=!only;render()};
+$('#list').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fav!==undefined){const i=+b.dataset.fav;favs.has(i)?favs.delete(i):favs.add(i);save();render()}
+ else if(+b.dataset.id===selected&&!audio.paused)toggle();else play(+b.dataset.id,true)
+};
+render();
+</script></html>
