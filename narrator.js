@@ -10,7 +10,7 @@ const narrator = (() => {
     if (speeds.includes(savedSpeed)) speed = savedSpeed;
   } catch {}
   const speedPicker = document.createElement('select');
-  speedPicker.setAttribute('aria-label', 'Playback speed');
+  speedPicker.setAttribute('aria-label', 'Anselm playback speed');
   for (const rate of speeds) speedPicker.add(new Option(rate + '×', String(rate)));
   speedPicker.value = String(speed);
   function applySpeed() {
@@ -25,7 +25,7 @@ const narrator = (() => {
   const root = () => document.getElementById('app');
   const get = s => root().querySelector(s);
   let worker, queue=[], position=0, serial=0, timer, url, paused=false;
-  let short=false,active=false, rendering=null, message='', mode='silent', failure='', saved=0;
+  let active=false, rendering=null, message='', mode='silent', failure='', saved=0;
   const clips=new Map();
   const recordings = [
     'The Lord Almighty grant us a peaceful night and a perfect end. Amen.',
@@ -105,7 +105,7 @@ const narrator = (() => {
     url=null;
   }
   function stop(){
-    short=false;active=false;halt();
+    active=false;halt();
     worker?.terminate();worker=null;rendering=null;
     queue=[];clips.clear();message=failure='';
   }
@@ -123,10 +123,13 @@ const narrator = (() => {
     audio.play().catch(()=>{});
   }
   function displayInfo(value){
-    if(active&&get('[data-info]'))get('[data-info]').textContent=value;
+    if (!active) return;
+    const showVoice = value === 'Anselm' || value === 'Paused';
+    get('.reading-speed').hidden = !showVoice;
+    get('[data-info]').textContent = value === 'Anselm' ? '' : value;
   }
   function transition(){
-    if(position+1>=queue.length)return home(short?'Prayer complete.':'Office complete.');
+    if(position+1>=queue.length)return home('Office complete.');
     show(position+1);
   }
   function synthError(err){
@@ -228,9 +231,9 @@ const narrator = (() => {
   function show(i){
     halt();position=i;paused=false;
     const p=queue[i],yourTurn=p.who==='you',quiet=p.who==='silence';
-    root().innerHTML='<section class="screen screen--prayer spoken"><div class="prayer-main"><header><span class="meta"></span><h2 class="prayer-title"></h2></header><div class="prayer-text stanza-wrap"></div><div class="reading-settings"><div class="meta" data-info role="status"></div><label class="reading-speed">Speed</label></div></div><footer><button class="quiet" data-home>Offices</button><button class="quiet" data-prev>Back</button><button class="quiet" data-control>Pause</button><button class="quiet" data-forward>Next</button></footer></section>';
+    root().innerHTML='<section class="screen screen--prayer spoken"><div class="prayer-main"><header><span class="meta"></span><h2 class="prayer-title"></h2></header><div class="prayer-text stanza-wrap"></div><div class="reading-settings"><label class="reading-speed" title="Playback speed" hidden>Anselm</label><div class="meta" data-info role="status"></div></div></div><footer><button class="quiet" data-home>Offices</button><button class="quiet" data-prev>Back</button><button class="quiet" data-control>Pause</button><button class="quiet" data-forward>Next</button></footer></section>';
     get('.reading-speed').append(speedPicker);
-    get('header span').textContent=(short?'Compline':offices[office])+' · '+(i+1)+' / '+queue.length;
+    get('header span').textContent=offices[office]+' · '+(i+1)+' / '+queue.length;
     get('h2').textContent=p.title;
     get('.prayer-text').textContent=p.text;
     get('[data-prev]').disabled=i===0;
@@ -264,11 +267,5 @@ const narrator = (() => {
     show(0);
     return true;
   }
-  function shortOffice(){
-    stop();
-    short=true;mode='listen';
-    queue=recordings.map((text,clip)=>({text,clip,who:'narrator',section:'Compline',title:['Opening sentence','Antiphon','Blessing'][clip]}));
-    active=true;session.status='spoken';GLOBAL_CANVAS.classList.remove('visible');show(0);
-  }
-  return {stop,pick,begin,script,shortOffice,get speed(){return speed}};
+  return {stop,pick,begin,script};
 })();

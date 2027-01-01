@@ -172,17 +172,15 @@ function home(message = "") {
       <div class="voice-note" aria-live="polite"></div>
       <button type="submit" class="btn">Begin prayer</button>
     </form>
-    <button class="narrator-link" data-listen>▷  Three prayers from Compline · Anselm</button>
     <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a> · <a href="./audio/credits.txt?v=anselm1">Audio</a></small>
     <span role="status"></span>
   </section>`;
-  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; narrator.shortOffice(); };
   const form = APP.querySelector("form");
   try { const prev=localStorage.getItem("office-reader"); if(["silent","listen","responsive"].includes(prev))form.elements.reader.value=prev; } catch {}
   function describe(){
     const mode=form.elements.reader.value;
     form.querySelector(".voice-note").textContent=mode==='silent'?'Read at your own pace.':
-      (mode==='listen'?'Anselm reads the whole Office.':'Anselm leads. Respond aloud, then tap Continue.')+' '+narrator.speed+'× · First use downloads about 195 MB. Keep this page open.';
+      (mode==='listen'?'Anselm reads the whole Office.':'Anselm leads. Respond aloud, then tap Continue.')+' First use downloads about 195 MB. Keep this page open.';
   }
   form.onchange=describe;
   describe();
