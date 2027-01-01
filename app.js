@@ -343,3 +343,60 @@ window.addEventListener("keydown", event => {
 });
 startLoadVisual(GLOBAL_CANVAS);
 home();
+
+// Standalone mobile browsers do not always provide a native reload gesture.
+function enablePullRefresh() {
+  const hint = document.getElementById("pull-refresh");
+  const threshold = 96;
+  let start, pulling = false, ready = false, hideTimer;
+  function reset() {
+    start = null;
+    pulling = ready = false;
+    hint.hidden = true;
+    clearTimeout(hideTimer);
+  }
+  document.addEventListener("touchstart", event => {
+    reset();
+    if (event.touches.length !== 1 || window.scrollY > 0 ||
+        window.visualViewport?.scale > 1 ||
+        event.target.closest("input, select, button, a, textarea, label")) return;
+    const {clientX, clientY} = event.touches[0];
+    start = {x: clientX, y: clientY};
+  }, {passive: true});
+
+  document.addEventListener("touchmove", event => {
+    if (!start) return;
+    if (event.touches.length !== 1 || window.scrollY > 0) return reset();
+    const dx = Math.abs(event.touches[0].clientX - start.x);
+    const dy = event.touches[0].clientY - start.y;
+    if (!pulling && dy >= 0 && Math.max(dx, dy) < 6) return;
+    if (dy <= 0 || dx > dy) return reset();
+    if (event.cancelable) event.preventDefault();
+    const armed = dy >= threshold;
+    if (!pulling || armed !== ready) {
+      hint.textContent = armed ? "Release to refresh" : "Pull down to refresh";
+      hint.classList.toggle("ready", armed);
+      hint.hidden = false;
+    }
+    pulling = true;
+    ready = armed;
+    hint.style.setProperty("--pull-offset", Math.min(dy / 3, 44) + "px");
+  }, {passive: false});
+
+  document.addEventListener("touchcancel", reset);
+  document.addEventListener("touchend", event => {
+    if (!pulling) return reset();
+    if (event.cancelable) event.preventDefault();
+    if (!ready || event.touches.length) return reset();
+    start = null;
+    pulling = ready = false;
+    if (!navigator.onLine) {
+      hint.textContent = "Offline · Unable to refresh";
+      hideTimer = setTimeout(reset, 2200);
+      return;
+    }
+    hint.textContent = "Refreshing…";
+    window.location.reload();
+  }, {passive: false});
+}
+enablePullRefresh();

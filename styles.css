@@ -377,3 +377,24 @@ html, body { overflow-y: auto; }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
+
+html { overscroll-behavior-y: contain; }
+#pull-refresh {
+  position: fixed;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top, 0px) + .75rem);
+  left: 50%;
+  transform: translate(-50%, var(--pull-offset, 0px));
+  pointer-events: none;
+  background: #141414;
+  border: 1px solid #42413e;
+  border-radius: 2rem;
+  padding: .4rem 1rem;
+  color: #d4d4d8;
+  font-size: .875rem;
+  white-space: nowrap;
+}
+#pull-refresh.ready { color: #fff; border-color: #aaa9a6; }
+@media (prefers-reduced-motion: reduce) {
+  #pull-refresh { transform: translateX(-50%); }
+}
