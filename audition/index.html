@@ -54,12 +54,12 @@ summary{cursor:pointer;min-height:44px}
 <div id="track"><div id="bar"></div></div>
 <div role="status" id="current"></div>
 <div id="compare" aria-label="Compare readings" role="group">
-<button data-ref="26">Previous</button><button data-ref="28">New George</button><button data-ref="29">Arthur</button>
+<button data-ref="29">Arthur</button><button data-ref="30">Cotswolds</button><button data-ref="31">Sussex</button>
 </div></section>
-<div class="tools"><button id="filter"></button><select aria-label="Playback speed" id="speed"><option value=".8">0.8×</option><option value=".9">0.9×</option><option value=".95">0.95×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option></select></div>
+<div class="tools"><button id="filter"></button><select aria-label="Playback speed" id="speed"><option value=".8">0.8×</option><option value=".9">0.9×</option><option value=".95">0.95×</option><option value="1">1×</option><option value="1.1" selected>1.1×</option></select></div>
 <div id="list"></div>
 <details><summary>About these recordings</summary>
-<p>Previous plays the pitch-shifted George recording. New George uses the same Kokoro voice with the pitch set during synthesis. Both centre around 98 Hz. The new Qwen readings are separate voices, each recorded as a single prayer and split at the pauses. Tap the arrows to compare voices on the same passage. Hearts save favourites in this browser.</p>
+<p>Arthur is the original recording. The country parish readings are new voices designed around the same description, with variations in traditional southern English pronunciation. Each was generated in one take and split at the pauses. Playback starts at 1.1×. Tap a name to hear the same passage again. Hearts save favourites in this browser.</p>
 <p>These are synthetic readings. The alternative low voices and Ulster variations use <a href="https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign">Qwen3-TTS VoiceDesign</a>. Place names on Qwen voices describe requested accents. Piper labels describe training speakers. Listen for how closely each voice matches the region. All samples are pre-recorded at a gentle pace and matched for loudness.</p>
 <p>Text from the 2019 Book of Common Prayer via <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a>. Voices from <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> and <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium">Piper VCTK</a>. Regional voices use a model trained on <a href="https://doi.org/10.7488/ds/2645">CSTR VCTK Corpus 0.92</a> by Yamagishi, Veaux and MacDonald (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Audio synthesized, paced and normalized for this comparison.</p></details>
 <audio id="audio" preload="none"></audio>
@@ -72,8 +72,8 @@ const voices=[
 ['edinburgh','Edinburgh','Scottish · Quiet'],
 ['belfast','Belfast','Northern Irish · Quiet'],
 ['dublin','Dublin','Irish · Quiet'],
-['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"],["baritone","George","British · Baritone"],["deep","George","British · Deep"],["low","George","British · Low baritone"],["bass","George","British · Bass"],["natural", "George", "British · Fresh take"], ["prayer6", "Arthur", "English · Low voice"]];
-const order=[28, 26, 29,  27, 25, 24, 0, 21, 18, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+['tipperary','Tipperary','Irish · Quiet'],["ulster0", "Belfast", "Northern Irish"], ["ulster1", "Bangor", "Northern Irish"], ["ulster2", "Derry", "Northern Irish"],["ulster3", "East Belfast", "Northern Irish"], ["ulster4", "Glengormley", "Northern Irish"], ["ulster5", "Ballymena", "Northern Irish"],["baritone","George","British · Baritone"],["deep","George","British · Deep"],["low","George","British · Low baritone"],["bass","George","British · Bass"],["natural", "George", "British · Fresh take"], ["prayer6", "Arthur", "English · Original"],["prayer11", "Cotswolds", "English · Country parish"], ["prayer13", "Sussex", "English · Country parish"]];
+const order=[29, 30, 31, 28, 26,  27, 25, 24, 0, 21, 18, 22, 23, 19, 20, 3, 13, 14, 15, 1, 16, 2, 17, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const models={quiet:'Kokoro',edinburgh:'Piper p252',belfast:'Piper p292',dublin:'Piper p245',tipperary:'Piper p298'};
 const texts=["The Lord Almighty grant us a peaceful night and a perfect end. Amen.","Guide us waking, O Lord, and guard us sleeping; that awake we may watch with Christ, and asleep we may rest in peace.","The almighty and merciful Lord, Father, Son, and Holy Spirit, bless us and keep us, this night and evermore. Amen."];
 const icon=(d,w=21)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+w+'" height="'+w+'">'+d+'</svg>';
@@ -83,11 +83,11 @@ $('#stars').innerHTML=Array.from({length:110},(_,i)=>'<circle cx="'+(i*173%319)+
 $('#next').innerHTML=icon('<path d="M5 5v14l11-7Z M19 5v14"/>');
 $('#prev').innerHTML=icon('<path d="M19 5v14L8 12Z M5 5v14"/>');
 let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-let selected=saved.round===7&&voices[saved.i]?saved.i:28,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
+let selected=saved.round===8&&voices[saved.i]?saved.i:29,passage=1,favs=new Set(saved.f),only=false,error='',request=0;
 $('#compare').onclick=e=>{const b=e.target.closest('button');if(b)play(Number(b.dataset.ref),true)};
 const speed=$('#speed');
-if(saved.round===7&&saved.rate)speed.value=saved.rate;
-function save(){try{localStorage.setItem(key,JSON.stringify({round:7,i:selected,f:[...favs],rate:speed.value}))}catch{}}
+if(saved.round===8&&saved.rate)speed.value=saved.rate;
+function save(){try{localStorage.setItem(key,JSON.stringify({round:8,i:selected,f:[...favs],rate:speed.value}))}catch{}}
 const visible=()=>order.filter(i=>!only||favs.has(i));
 function render(){
  const active=!audio.paused&&!audio.ended;
@@ -110,7 +110,7 @@ function play(i=selected,restart=false){
  const file=voices[i][0]+passage+'.mp3';
  if(audio.getAttribute('src')!==file){audio.src=file;$('#bar').style.width='0'}
  else if(restart||audio.ended)audio.currentTime=0;
- audio.defaultPlaybackRate=audio.playbackRate=+speed.value;
+ audio.preservesPitch=true;audio.defaultPlaybackRate=audio.playbackRate=+speed.value;
  audio.play().catch(()=>{if(num===request){error='Couldn’t play this clip. Tap play to retry.';audio.removeAttribute('src');render()}});
  render()
 }
