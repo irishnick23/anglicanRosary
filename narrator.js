@@ -1,5 +1,5 @@
 // Audio runs only after the listener selects a spoken mode. No microphone is used.
-const arthur = (() => {
+const narrator = (() => {
   const audio = new Audio();
   audio.preservesPitch = true;
   const root = () => document.getElementById('app');
@@ -54,7 +54,7 @@ const arthur = (() => {
           continue;
         }
         if(!['leader','leader_dialogue','congregation','congregation_dialogue','html','reader','speaker'].includes(t))continue;
-        const who=responsive&&t.startsWith('congregation')?'you':'arthur';
+        const who=responsive&&t.startsWith('congregation')?'you':'narrator';
         if(role!==who||t==='html'||t==='reader'||t==='speaker'||(buf&&line.preface)||recordings.some(r=>key(r)===key(buf)))flush();
         role=who;
         if(buf&&buf.length+text.length>210&&/[.!?;:]$/.test(buf))flush();
@@ -67,7 +67,7 @@ const arthur = (() => {
     if(!responsive){
       for(let j=0;j+1<out.length;j++){
         const a=out[j],b=out[j+1];
-        if(a.who!=='arthur'||b.who!=='arthur'||a.section!==b.section||key(b.text)!=='amen')continue;
+        if(a.who!=='narrator'||b.who!=='narrator'||a.section!==b.section||key(b.text)!=='amen')continue;
         const clip=recordings.findIndex(r=>key(r)===key(a.text+' '+b.text));
         if(clip>=0)out.splice(j,2,{...a,text:recordings[clip],clip});
       }
@@ -110,23 +110,23 @@ const arthur = (() => {
     show(position+1);
   }
   function synthError(err){
-    console.warn('Arthur:',err);
+    console.warn('Anselm:',err);
     worker?.terminate();worker=null;rendering=null;
     failure='Audio unavailable. Check your connection or try silent prayer.';
-    if(active&&!audio.hasAttribute('src')&&queue[position].who==='arthur'){
+    if(active&&!audio.hasAttribute('src')&&queue[position].who==='narrator'){
       displayInfo(failure);
       get('[data-control]').textContent='Retry';
     }
   }
   function startWorker(){
-    const w=new Worker('./audio/reader.js?v=1',{type:'module'});
+    const w=new Worker('./audio/reader.js?v=anselm1',{type:'module'});
     worker=w;
     w.onerror=e=>{if(worker===w)synthError(e.message)};
     w.onmessage=({data})=>{
       if(worker!==w)return;
       if(data.message){
         message=data.message;
-        if(!audio.hasAttribute('src')&&queue[position].who==='arthur'&&!paused)displayInfo(message);
+        if(!audio.hasAttribute('src')&&queue[position].who==='narrator'&&!paused)displayInfo(message);
         return;
       }
       if(data.error)return synthError(data.error);
@@ -141,11 +141,11 @@ const arthur = (() => {
   }
   async function cacheKey(text){
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
-    return new URL('./audio/cache-v1/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),location.href).href;
+    return new URL('./audio/cache-anselm-pulpit-v1/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),location.href).href;
   }
   async function cacheWrite(text,blob){
     try{
-      const c=await caches.open('office-clips-v1');
+      const c=await caches.open('office-clips-anselm-pulpit-v1');
       await c.put(await cacheKey(text),new Response(blob));
       if(++saved%12===1){
         const keys=await c.keys();
@@ -155,12 +155,12 @@ const arthur = (() => {
   }
   async function prepare(){
     if(!active||rendering||failure)return;
-    const next=queue.slice(position,position+5).find(p=>p.who==='arthur'&&p.clip<0&&!clips.has(p.text));
+    const next=queue.slice(position,position+5).find(p=>p.who==='narrator'&&p.clip<0&&!clips.has(p.text));
     if(!next)return;
     rendering=next.text;
     const token=next;
     try{
-      const cache=await caches.open('office-clips-v1');
+      const cache=await caches.open('office-clips-anselm-pulpit-v1');
       const hit=await cache.match(await cacheKey(next.text));
       if(hit){
         const blob=await hit.blob();
@@ -180,9 +180,9 @@ const arthur = (() => {
   }
   function run(){
     const p=queue[position],token=serial,control=get('[data-control]');
-    if(!active||paused||p.who!=='arthur')return;
+    if(!active||paused||p.who!=='narrator')return;
     if(!audio.hasAttribute('src')){
-      if(p.clip>=0)audio.src='./audition/prayer6'+p.clip+'.mp3';
+      if(p.clip>=0)audio.src='./audition/anselm-pulpit'+p.clip+'.mp3';
       else if(clips.has(p.text)){
         url=URL.createObjectURL(clips.get(p.text));audio.src=url;
       }else{
@@ -192,7 +192,7 @@ const arthur = (() => {
     }
     function blocked(){
       if(!active||token!==serial)return;
-      paused=true;control.textContent='Play';displayInfo('Tap Play to hear Arthur.');
+      paused=true;control.textContent='Play';displayInfo('Tap Play to hear Anselm.');
     }
     audio.onerror=()=>{if(token===serial){halt();paused=true;control.textContent='Retry';displayInfo('Unable to play this passage.')}};
     audio.onended=()=>{
@@ -200,8 +200,8 @@ const arthur = (() => {
       const delay=queue[position+1]?.section!==p.section?1600:420;
       timer=setTimeout(()=>{if(token===serial&&!paused)transition()},delay);
     };
-    audio.defaultPlaybackRate=audio.playbackRate=1.1;
-    control.textContent='Pause';displayInfo('Arthur · 1.1×');
+    audio.defaultPlaybackRate=audio.playbackRate=1;
+    control.textContent='Pause';displayInfo('Anselm · 1×');
     audio.play().catch(blocked);
     prepare();
   }
@@ -246,7 +246,7 @@ const arthur = (() => {
   function shortOffice(){
     stop();
     short=true;mode='listen';
-    queue=recordings.map((text,clip)=>({text,clip,who:'arthur',section:'Compline',title:['Opening sentence','Antiphon','Blessing'][clip]}));
+    queue=recordings.map((text,clip)=>({text,clip,who:'narrator',section:'Compline',title:['Opening sentence','Antiphon','Blessing'][clip]}));
     active=true;session.status='spoken';GLOBAL_CANVAS.classList.remove('visible');show(0);
   }
   return {stop,pick,begin,script,shortOffice};

@@ -149,7 +149,7 @@ const officeIcons = {
 };
 
 function home(message = "") {
-  arthur.stop();
+  narrator.stop();
   clearTimeout(pauseTimer);
   activeRequest?.abort();
   session.status = "start";
@@ -172,17 +172,17 @@ function home(message = "") {
       <div class="voice-note" aria-live="polite"></div>
       <button type="submit" class="btn">Begin prayer</button>
     </form>
-    <button class="arthur-link" data-listen>▷  Three prayers from Compline · Arthur</button>
-    <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a> · <a href="./audio/credits.txt">Audio</a></small>
+    <button class="narrator-link" data-listen>▷  Three prayers from Compline · Anselm</button>
+    <small class="source">Book of Common Prayer (2019) · <a href="https://www.dailyoffice2019.com/">Daily Office 2019</a> · <a href="./audio/credits.txt?v=anselm1">Audio</a></small>
     <span role="status"></span>
   </section>`;
-  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; arthur.shortOffice(); };
+  APP.querySelector("[data-listen]").onclick = () => { date = form.elements.date.value; office = form.elements.office.value; narrator.shortOffice(); };
   const form = APP.querySelector("form");
   try { const prev=localStorage.getItem("office-reader"); if(["silent","listen","responsive"].includes(prev))form.elements.reader.value=prev; } catch {}
   function describe(){
     const mode=form.elements.reader.value;
     form.querySelector(".voice-note").textContent=mode==='silent'?'Read at your own pace.':
-      (mode==='listen'?'Arthur reads the whole Office.':'Arthur leads. Respond aloud, then tap Continue.')+' 1.1× · First use downloads about 195 MB. Keep this page open.';
+      (mode==='listen'?'Anselm reads the whole Office.':'Anselm leads. Respond aloud, then tap Continue.')+' 1× · First use downloads about 195 MB. Keep this page open.';
   }
   form.onchange=describe;
   describe();
@@ -193,7 +193,7 @@ function home(message = "") {
     event.preventDefault();
     office = form.elements.office.value;
     date = form.elements.date.value;
-    arthur.pick(form.elements.reader.value);
+    narrator.pick(form.elements.reader.value);
     beginOffice();
   };
 }
@@ -275,7 +275,7 @@ async function beginOffice() {
       data = JSON.parse(localStorage.getItem(key)) || {};
     }
     if (session.status !== "loading" || controller !== activeRequest) return;
-    if(arthur.begin(data.modules || []))return;
+    if(narrator.begin(data.modules || []))return;
     pages = servicePages(data.modules || []);
     if (!pages.length) throw Error();
     index = 0;
@@ -293,7 +293,7 @@ async function beginOffice() {
 }
 
 function showPrayer() {
-  arthur.stop();
+  narrator.stop();
   session.status = "prayer";
   GLOBAL_CANVAS.classList.remove("visible");
   const page = pages[index];
@@ -318,7 +318,7 @@ function showPrayer() {
 }
 
 function next() {
-  arthur.stop();
+  narrator.stop();
   index++;
   if (index >= pages.length) return home("Office complete.");
   if (pages[index].section === pages[index - 1].section) return showPrayer();

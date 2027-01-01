@@ -18,7 +18,7 @@ async function asset(file, size, digest){
     if(done)break;
     bytes.set(value,offset);offset+=value.length;
     const percent=Math.floor(100*offset/size);
-    if(size>1e7&&percent!==last){report('Downloading Arthur · '+percent+'%');last=percent}
+    if(size>1e7&&percent!==last){report('Downloading Anselm · '+percent+'%');last=percent}
   }
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
   if(hash!==digest)throw Error('Incomplete download');
@@ -27,14 +27,14 @@ async function asset(file, size, digest){
 }
 let model,voice;
 async function load(){
-  report('Loading Arthur…');
-  const ref=await fetch('./arthur.bin');
+  report('Loading Anselm…');
+  const ref=await fetch('./anselm-pulpit.bin');
   if(!ref.ok)throw Error('Voice unavailable');
   voice=new Float32Array(await ref.arrayBuffer());
-  if(voice.length!==188*1024)throw Error('Incomplete voice');
+  if(voice.length!==116*1024)throw Error('Incomplete voice');
   const assets=JSON.parse(new TextDecoder().decode(await asset('assets.json',1654421,'82db670c52c35d0dd9440339af0a02269b8e19f9531c97673b0f2244d37a9b23')));
   const graph=await asset('model.onnx',176992315,'010c6701d007277e6b37440b909de098200802fddbe70f74e890763b5dd43745');
-  report('Preparing Arthur…');
+  report('Preparing Anselm…');
   model=await PocketTTS.create(graph,assets);
 }
 onmessage=async ({data:{id,text}})=>{

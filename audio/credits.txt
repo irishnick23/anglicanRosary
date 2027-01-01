@@ -1,9 +1,10 @@
-Arthur · The Daily Office
+Anselm Pulpit · The Daily Office
 
-Arthur is a synthetic voice designed using Qwen3-TTS VoiceDesign.
-The original Compline recordings are used where the text matches.
-Other lines are generated on this device using a voice profile made from
-Arthur's synthetic recording. Pronunciation and tone may vary.
+Anselm Pulpit is a synthetic voice designed with VoxCPM2 (Apache 2.0).
+https://huggingface.co/openbmb/VoxCPM2
+The voice was adapted for clearer projection and encoded with Pocket TTS.
+Three Compline recordings play when the text matches. Other passages
+are generated on this device. Pronunciation and tone may vary.
 Audio mode downloads a speech model and runtime on first use.
 Your responses are not recorded. No microphone is needed.
 The browser caches model files and up to approximately 120 recent passages.
