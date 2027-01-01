@@ -211,6 +211,9 @@ function servicePages(modules) {
       const fragment = document.createElement("template");
       fragment.innerHTML = String(line.content ?? "");
       fragment.content.querySelectorAll("script,style,.footnotes,.crossrefs,sup.footnote").forEach(el => el.remove());
+      if (type === "html" && /\bReading$/i.test(module.name)) {
+        fragment.content.querySelectorAll("sup, .versenum, .chapternum, .vnumVis").forEach(el => el.replaceWith(" "));
+      }
       fragment.content.querySelectorAll("br,p,div,h3,h4").forEach(el => el.append(" "));
       const content = fragment.content.textContent.replace(/\s+/g, " ").trim();
       if (!content) continue;

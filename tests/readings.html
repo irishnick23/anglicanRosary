@@ -1,0 +1,95 @@
+<!doctype html>
+<base href="../">
+<meta charset="utf-8">
+<title>Scripture regression tests</title>
+<pre id="result">Running…</pre>
+<canvas id="globalCloudCanvas" hidden></canvas>
+<div id="pull-refresh" hidden></div>
+<main id="app" hidden></main>
+<script src="./assets/offices/dates.js"></script>
+<script>
+// Keep test preferences and audio requests isolated from the user's browser.
+Object.defineProperty(window, "localStorage", {value: {getItem: () => null, setItem() {}}});
+Object.defineProperty(window, "caches", {value: {open: async () => ({match: async () => undefined})}});
+const requests = [];
+window.Worker = class {
+  postMessage(message) { requests.push(message.text); }
+  terminate() {}
+};
+</script>
+<script src="./narrator.js"></script>
+<script src="./app.js"></script>
+<script>
+const result = document.querySelector("#result");
+function check(ok, message) {
+  if (!ok) throw new Error(message);
+}
+function display(module) {
+  return servicePages([module]).flatMap(page => page.lines.map(line => line.text)).join(" ");
+}
+function checkReading(module, expected, label) {
+  const text = display(module);
+  check(text && text === expected, label + " display: " + text.slice(0, 100));
+  for (const responsive of [false, true]) {
+    const queue = narrator.script([module], responsive);
+    check(queue.every(part => part.who === "narrator"), label + " assigned to listener");
+    const voice = queue.map(part => part.text).join(" ");
+    const normalized = expected.replaceAll("Lᴏʀᴅ", "Lord").replaceAll("Gᴏᴅ", "God").replace(/\s*\*\s*/g, " ");
+    check(voice === normalized, label + " narration differs at " +
+      Array.from(normalized).findIndex((c, i) => c !== voice[i]));
+  }
+}
+function passage(name, content) {
+  return {name, lines: [{line_type: "html", content}]};
+}
+async function runTests() {
+  const first = passage("First Reading", '<p><span class="cc vnumVis">11</span>Fear not. <sup>2&nbsp;</sup>Be of good comfort.</p>');
+  const second = passage("Second Reading", '<span class="chapternum">17</span>They went. <sup class="versenum">2</sup>Paul followed.');
+  checkReading(first, "Fear not. Be of good comfort.", "Plain superscript");
+  checkReading(second, "They went. Paul followed.", "Numbered spans");
+  check(display({...second, lines: [{line_type:"subheading", content:"Acts 17:1-2"}, ...second.lines]})
+    === "Acts 17:1-2 They went. Paul followed.", "Lost reference");
+  check(display({name:"Psalms", lines:[{line_type:"leader", preface:105, content:"Your word is a lantern *"}]})
+    === "105 Your word is a lantern *", "Lost Psalm number");
+  check(display(passage("Psalms", "<sup>4</sup> Hear me")) === "4 Hear me", "Changed Psalm markup");
+
+  // Exercise the real playback entry point up to the speech worker boundary.
+  for (const mode of ["listen", "responsive"]) {
+    requests.length = 0;
+    narrator.pick(mode);
+    check(narrator.begin([first, second]), mode + " did not start");
+    for (let i = 0; !requests.length && i < 100; i++) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    check(requests[0] === "Fear not. Be of good comfort.", mode + " incorrect speech request");
+    narrator.stop();
+  }
+
+  let readings = 0, psalms = 0;
+  for (const day of window.bundledOfficeDates) {
+    for (const officeName of Object.keys(offices)) {
+      const modules = await localOffice(day, officeName);
+      for (const module of modules) {
+        if (module.name === "Psalms") {
+          const text = display(module);
+          for (const line of module.lines.filter(l => l.preface)) {
+            check(text.includes(line.preface + " "), day + " missing Psalm verse " + line.preface);
+          }
+          psalms++;
+        }
+        if (!["First Reading", "Second Reading"].includes(module.name)) continue;
+        const body = {...module, lines: module.lines.filter(l => l.line_type === "html")};
+        const source = JSON.stringify(body);
+        const text = display(body);
+        check(!/\d/.test(text), day + " remaining verse marker");
+        checkReading(body, text, day + " " + officeName + " " + module.name);
+        check(source === JSON.stringify(body), "Display or narration mutated the reading");
+        readings++;
+      }
+    }
+  }
+  check(readings && psalms, "Missing bundled readings or Psalms");
+  result.textContent = "PASS — " + readings + " readings in both voice modes, " + psalms + " Psalm sections";
+}
+runTests().catch(error => { result.textContent = "FAIL — " + error.stack; });
+</script>
