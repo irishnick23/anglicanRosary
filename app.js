@@ -182,7 +182,7 @@ function home(message = "") {
   function describe(){
     const mode=form.elements.reader.value;
     form.querySelector(".voice-note").textContent=mode==='silent'?'Read at your own pace.':
-      (mode==='listen'?'Anselm reads the whole Office.':'Anselm leads. Respond aloud, then tap Continue.')+' 1× · First use downloads about 195 MB. Keep this page open.';
+      (mode==='listen'?'Anselm reads the whole Office.':'Anselm leads. Respond aloud, then tap Continue.')+' '+narrator.speed+'× · First use downloads about 195 MB. Keep this page open.';
   }
   form.onchange=describe;
   describe();

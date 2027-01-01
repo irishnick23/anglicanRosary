@@ -350,3 +350,30 @@ html, body { overflow-y: auto; }
 .spoken [hidden]{display:none}
 @media(max-width:380px){.spoken{padding:1.15rem}}
 @media(max-height:720px){.screen--start:has([data-listen]){padding-top:20dvh;gap:.4rem}.office-picker{gap:.55rem}}
+.reading-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+}
+.reading-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: #c0bfb9;
+  font-size: .85rem;
+}
+.reading-speed select {
+  color-scheme: dark;
+  background: #141414;
+  color: #f3f2ec;
+  border: 1px solid #42413e;
+  border-radius: 1.5rem;
+  min-height: 44px;
+  padding: 0 .75rem;
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
