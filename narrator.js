@@ -179,9 +179,111 @@ const narrator = (() => {
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
     return new URL('./audio/cache-anselm-pulpit-v1/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),location.href).href;
   }
+  // PocketTTS writes canonical 44-byte WAV headers followed by mono s16 PCM.
+  const aacConfig={
+    codec:'mp4a.40.2',sampleRate:24000,numberOfChannels:1,bitrate:48000,
+    aac:{format:'aac'}
+  };
+  let support;
+  function canEncode(){
+    return support ??= (async()=>{
+      if(!window.AudioEncoder||!window.AudioData||
+         !audio.canPlayType('audio/mp4; codecs="mp4a.40.2"'))return false;
+      return (await AudioEncoder.isConfigSupported(aacConfig)).supported;
+    })().catch(()=>false);
+  }
+
+  // Wrap raw AAC-LC access units in a single M4A track for HTMLAudioElement.
+  // One contiguous chunk, 1024 samples per frame, no external muxer.
+  function m4a(frames){
+    const bytes=(...values)=>new Uint8Array(values);
+    const zeros=n=>new Uint8Array(n);
+    const ascii=s=>new TextEncoder().encode(s);
+    const u32=n=>bytes(n>>>24,n>>>16,n>>>8,n);
+    const box=(name,...parts)=>{
+      const body=new Blob(parts);
+      return new Blob([u32(body.size+8),ascii(name),body]);
+    };
+    const full=(name,...parts)=>box(name,u32(0),...parts);
+    const rate=aacConfig.sampleRate,bitrate=u32(aacConfig.bitrate);
+    const count=u32(frames.length),duration=u32(frames.length*1024);
+    const matrix=new Blob([u32(65536),zeros(12),u32(65536),zeros(12),u32(0x40000000)]);
+    const ftyp=box('ftyp',ascii('M4A '),u32(0),ascii('M4A isommp42'));
+    const mvhd=full('mvhd',zeros(8),u32(rate),duration,u32(65536),bytes(1,0),
+      zeros(10),matrix,zeros(24),u32(2));
+    const tkhd=box('tkhd',u32(7),zeros(8),u32(1),zeros(4),duration,zeros(12),
+      bytes(1,0,0,0),matrix,zeros(8));
+    const mdhd=full('mdhd',zeros(8),u32(rate),duration,bytes(0x55,0xc4,0,0));
+    const hdlr=full('hdlr',zeros(4),ascii('soun'),zeros(13));
+    const dinf=box('dinf',full('dref',u32(1),box('url ',u32(1))));
+    // AudioSpecificConfig 0x1308 = AAC-LC, frequency index 6 (24 kHz), mono.
+    const esds=full('esds',bytes(3,25,0,1,0,4,17,0x40,0x15,0,8,0),
+      bitrate,bitrate,bytes(5,2,0x13,0x08,6,1,2));
+    const mp4a=box('mp4a',zeros(6),bytes(0,1),zeros(8),bytes(0,1,0,16),
+      zeros(4),u32(rate*65536),esds);
+    const stbl=box('stbl',full('stsd',u32(1),mp4a),
+      full('stts',u32(1),count,u32(1024)),full('stsc',u32(1),u32(1),count,u32(1)),
+      full('stsz',u32(0),count,...frames.map(f=>u32(f.length))),
+      full('stco',u32(1),u32(ftyp.size+8)));
+    const minf=box('minf',full('smhd',zeros(4)),dinf,stbl);
+    const trak=box('trak',tkhd,box('mdia',mdhd,hdlr,minf));
+    return new Blob([ftyp,box('mdat',...frames),box('moov',mvhd,trak)],{type:'audio/mp4'});
+  }
+
+  async function compressPrayer(wav){
+    const buffer=await wav.arrayBuffer(),header=new DataView(buffer);
+    if(buffer.byteLength<=44||header.getUint16(20,true)!==1||
+       header.getUint16(22,true)!==1||header.getUint32(24,true)!==24000||
+       header.getUint16(34,true)!==16)throw Error('Unexpected prayer audio format');
+    const pcm=new Int16Array(buffer,44),frames=[];
+    let failure;
+    const encoder=new AudioEncoder({
+      output(chunk){
+        const frame=new Uint8Array(chunk.byteLength);
+        chunk.copyTo(frame);
+        frames.push(frame);
+      },
+      error(err){failure=err;}
+    });
+    try{
+      encoder.configure(aacConfig);
+      for(let i=0;i<pcm.length;i+=1024){
+        const samples=pcm.subarray(i,i+1024);
+        const data=new AudioData({format:'s16',sampleRate:24000,numberOfChannels:1,
+          numberOfFrames:samples.length,timestamp:Math.round(i*1e6/24000),data:samples});
+        try{encoder.encode(data)}finally{data.close()}
+      }
+      await encoder.flush();
+      if(failure||frames.length*1024<pcm.length)throw failure||Error('Incomplete prayer audio');
+      return m4a(frames);
+    }finally{if(encoder.state!=='closed')encoder.close()}
+  }
+
+  // Replace existing WAV entries in place, one at a time. Resume after interruption.
+  async function migratePrayers(){
+    const done=prayerCache+'-aac48';
+    try{
+      if(localStorage.getItem(done)==='1'||!await canEncode())return;
+      const cache=await caches.open(prayerCache);
+      let complete=true;
+      for(const request of await cache.keys()){
+        try{
+          const hit=await cache.match(request);
+          if(!hit||hit.headers.get('Content-Type')!=='audio/wav')continue;
+          const compressed=await compressPrayer(await hit.blob());
+          await cache.put(request,new Response(compressed));
+        }catch{complete=false}
+      }
+      if(complete)localStorage.setItem(done,'1');
+    }catch{}
+  }
+  migratePrayers();
+  const failedAudio=new Set();
   async function cacheWrite(text,blob){
     try{
+      if(failedAudio.has(text)||!await canEncode())return;
       const c=await caches.open(prayerCache);
+      blob=await compressPrayer(blob);
       await c.put(await cacheKey(text),new Response(blob));
       if(++saved%12===1){
         const keys=await c.keys();
@@ -195,7 +297,7 @@ const narrator = (() => {
     if(!next)return;
     rendering={text:next.text,retain:keepPrayer(office,next.section)};
     const token=next;
-    if(rendering.retain)try{
+    if(rendering.retain&&!failedAudio.has(next.text))try{
       const cache=await caches.open(prayerCache);
       const hit=await cache.match(await cacheKey(next.text));
       if(hit){
@@ -230,7 +332,18 @@ const narrator = (() => {
       if(!active||token!==serial)return;
       paused=true;control.textContent='Play';displayInfo('Tap Play to hear Anselm.');
     }
-    audio.onerror=()=>{if(token===serial){halt();paused=true;control.textContent='Retry';displayInfo('Unable to play this passage.')}};
+    audio.onerror=()=>{
+      if(token!==serial)return;
+      if(clips.get(p.text)?.type==='audio/mp4'){
+        // Regenerate locally if this browser cannot decode a cached file.
+        failedAudio.add(p.text);
+        clips.delete(p.text);
+        halt();
+        if(!paused)run();
+        return;
+      }
+      halt();paused=true;control.textContent='Retry';displayInfo('Unable to play this passage.');
+    };
     audio.onended=()=>{
       if(token!==serial)return;
       const delay=queue[position+1]?.section!==p.section?1600:420;
