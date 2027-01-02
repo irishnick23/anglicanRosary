@@ -27,6 +27,19 @@ const narrator = (() => {
   let worker, queue=[], position=0, serial=0, timer, url, paused=false;
   let active=false, rendering=null, message='', mode='silent', failure='', saved=0;
   const clips=new Map();
+  // Retire the old mixed cache, leaving the shared voice model intact.
+  if ('caches' in window) {
+    try { caches.delete('office-clips-anselm-pulpit-v1').catch(()=>{}); } catch {}
+  }
+  const prayerCache='office-regular-prayers-anselm-pulpit-v1';
+  const regularSections=new Set([
+    'confession of sin','preces','invitatory','first canticle','second canticle',
+    'the apostle s creed','the apostles creed','the prayers','final prayers','dismissal'
+  ]);
+  function keepPrayer(selected,section){
+    return (selected==='morning_prayer'||selected==='evening_prayer') &&
+      regularSections.has(key(section));
+  }
   const recordings = [
     'The Lord Almighty grant us a peaceful night and a perfect end. Amen.',
     'Guide us waking, O Lord, and guard us sleeping; that awake we may watch with Christ, and asleep we may rest in peace.',
@@ -153,11 +166,11 @@ const narrator = (() => {
         return;
       }
       if(data.error)return synthError(data.error);
-      const text=rendering;rendering=null;message='';
+      const {text,retain}=rendering;rendering=null;message='';
       const blob=new Blob([data.wav],{type:'audio/wav'});
       clips.set(text,blob);
       if(clips.size>20)clips.delete(clips.keys().next().value);
-      cacheWrite(text,blob);
+      if(retain)cacheWrite(text,blob);
       if(queue[position].text===text&&!paused&&!audio.hasAttribute('src'))run();
       prepare();
     };
@@ -168,7 +181,7 @@ const narrator = (() => {
   }
   async function cacheWrite(text,blob){
     try{
-      const c=await caches.open('office-clips-anselm-pulpit-v1');
+      const c=await caches.open(prayerCache);
       await c.put(await cacheKey(text),new Response(blob));
       if(++saved%12===1){
         const keys=await c.keys();
@@ -180,10 +193,10 @@ const narrator = (() => {
     if(!active||rendering||failure)return;
     const next=queue.slice(position,position+5).find(p=>p.who==='narrator'&&p.clip<0&&!clips.has(p.text));
     if(!next)return;
-    rendering=next.text;
+    rendering={text:next.text,retain:keepPrayer(office,next.section)};
     const token=next;
-    try{
-      const cache=await caches.open('office-clips-anselm-pulpit-v1');
+    if(rendering.retain)try{
+      const cache=await caches.open(prayerCache);
       const hit=await cache.match(await cacheKey(next.text));
       if(hit){
         const blob=await hit.blob();
